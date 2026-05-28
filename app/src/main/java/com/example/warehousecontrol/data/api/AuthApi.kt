@@ -19,5 +19,5 @@ interface AuthApi {
     suspend fun refresh(@Body body: RefreshTokenRequestDto): AuthResponseDto
 
     @GET("api/v1/auth/me")
-    suspend fun getCurrentUser(): UserDto
+    suspend fun getCurrentUser(@Header("Authorization") authorization: String): UserDto
 }

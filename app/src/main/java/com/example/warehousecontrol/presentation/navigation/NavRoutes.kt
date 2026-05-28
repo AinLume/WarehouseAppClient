@@ -9,6 +9,7 @@ object NavRoutes {
     const val SUPPLY_DETAIL = "supply/{supplyId}"
     const val CREATE_SUPPLY = "supply/create"
     const val STATS = "stats"
+    const val PROFILE = "profile"
     const val PRODUCTS = "products"
     const val SUPPLIERS = "suppliers"
     const val CATEGORIES = "categories"

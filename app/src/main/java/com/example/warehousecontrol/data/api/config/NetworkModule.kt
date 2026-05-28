@@ -25,7 +25,8 @@ val networkModule = module {
     single { Json { ignoreUnknownKeys = true; isLenient = true } }
     single { TokenManager(get()) }
 
-    single(named("authClient")) {
+    // Base HTTP client without AuthInterceptor
+    single(named("baseClient")) {
         OkHttpClient.Builder()
             .addInterceptor(HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BODY
@@ -35,18 +36,20 @@ val networkModule = module {
             .build()
     }
 
-    single(named("authRetrofit")) {
+    // Base Retrofit for AuthApi (login, register, refresh, me)
+    single(named("baseRetrofit")) {
         Retrofit.Builder()
             .baseUrl(NetworkConfig.BASE_URL)
-            .client(get(named("authClient")))
+            .client(get(named("baseClient")))
             .addConverterFactory(get<Json>().asConverterFactory("application/json".toMediaType()))
             .build()
     }
 
-    single { get<Retrofit>(named("authRetrofit")).create(AuthApi::class.java) }
+    single { get<Retrofit>(named("baseRetrofit")).create(AuthApi::class.java) }
     single { RefreshTokenUseCase(get()) }
     single { AuthInterceptor(get(), get()) }
 
+    // Main HTTP client with AuthInterceptor
     single(named("mainClient")) {
         OkHttpClient.Builder()
             .addInterceptor(get<AuthInterceptor>())
@@ -58,6 +61,7 @@ val networkModule = module {
             .build()
     }
 
+    // Main Retrofit for other APIs
     single(named("mainRetrofit")) {
         Retrofit.Builder()
             .baseUrl(NetworkConfig.BASE_URL)
@@ -66,6 +70,7 @@ val networkModule = module {
             .build()
     }
 
+    // Other APIs use mainRetrofit
     single { get<Retrofit>(named("mainRetrofit")).create(WarehouseApi::class.java) }
     single { get<Retrofit>(named("mainRetrofit")).create(SupplyApi::class.java) }
     single { get<Retrofit>(named("mainRetrofit")).create(StatsApi::class.java) }

@@ -17,6 +17,6 @@ val appModule = module {
     single<CategoryRepository> { CategoryRepositoryImpl(get()) }
     single<SupplierRepository> { SupplierRepositoryImpl(get()) }
     single<ProductRepository> { ProductRepositoryImpl(get()) }
-    single<AuthRepository> { AuthRepositoryImpl(get()) }
+    single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     single { AuthManager(get<TokenManager>()) }
 }

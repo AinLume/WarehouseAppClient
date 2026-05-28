@@ -30,7 +30,10 @@ import com.example.warehousecontrol.presentation.screens.supplies.list.SuppliesS
 import com.example.warehousecontrol.presentation.screens.supplies.detail.SupplyDetailScreen
 import com.example.warehousecontrol.presentation.screens.warehouses.list.WarehousesScreen
 import com.example.warehousecontrol.presentation.screens.warehouses.detail.WarehouseDetailScreen
+import com.example.warehousecontrol.presentation.screens.profile.ProfileScreen
 import org.koin.compose.koinInject
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavGraph(
@@ -54,7 +57,8 @@ fun AppNavGraph(
     val bottomBarRoutes = listOf(
         NavRoutes.WAREHOUSES,
         NavRoutes.SUPPLIES,
-        NavRoutes.STATS
+        NavRoutes.STATS,
+        NavRoutes.PROFILE
     )
 
     Scaffold(
@@ -166,6 +170,15 @@ fun AppNavGraph(
                 }
                 composable(NavRoutes.CATEGORIES) {
                     CategoriesScreen(onBack = { navController.popBackStack() })
+                }
+                composable(NavRoutes.PROFILE) {
+                    ProfileScreen(
+                        onLogout = {
+                            navController.navigate(NavRoutes.LOGIN) {
+                                popUpTo(NavRoutes.WAREHOUSES) { inclusive = true }
+                            }
+                        }
+                    )
                 }
             }
         }

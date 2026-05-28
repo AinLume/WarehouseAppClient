@@ -17,8 +17,5 @@ class MainActivity : ComponentActivity() {
                 AppNavGraph()
             }
         }
-//        setContent {
-//            Text("OK")
-//        }
     }
 }
