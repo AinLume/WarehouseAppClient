@@ -1,4 +1,4 @@
-package com.example.warehousecontrol.data.api
+package com.example.warehousecontrol.data.api.config
 
 object NetworkConfig {
     const val BASE_URL = "http://10.0.2.2:8080/"

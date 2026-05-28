@@ -1,6 +1,6 @@
 package com.example.warehousecontrol.di
 
-import com.example.warehousecontrol.data.api.networkModule
+import com.example.warehousecontrol.data.api.config.networkModule
 import com.example.warehousecontrol.data.auth.AuthManager
 import com.example.warehousecontrol.data.auth.TokenManager
 import com.example.warehousecontrol.data.repository.*

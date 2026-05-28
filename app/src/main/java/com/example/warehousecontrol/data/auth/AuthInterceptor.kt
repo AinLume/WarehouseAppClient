@@ -1,14 +1,21 @@
 package com.example.warehousecontrol.data.auth
 
+import com.example.warehousecontrol.domain.usecase.auth.RefreshTokenUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
+import java.util.concurrent.atomic.AtomicBoolean
 
 class AuthInterceptor(
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val refreshTokenUseCase: RefreshTokenUseCase
 ) : Interceptor {
+
+    @Volatile
+    private var isRefreshing = false
+    private val refreshMutex = Any()
 
     companion object {
         const val HEADER_AUTHORIZATION = "Authorization"
@@ -18,12 +25,10 @@ class AuthInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        // Skip auth for auth endpoints
         if (originalRequest.needAuth().not()) {
             return chain.proceed(originalRequest)
         }
 
-        // Get current token and add to request
         val accessToken = runBlocking { tokenManager.accessToken.first() }
 
         if (accessToken != null) {
@@ -31,13 +36,60 @@ class AuthInterceptor(
                 .header(HEADER_AUTHORIZATION, BEARER_PREFIX + accessToken)
                 .build()
 
-            val response = chain.proceed(authenticatedRequest)
+            var response = chain.proceed(authenticatedRequest)
 
-            // If 401, try to refresh token (TODO: implement refresh logic)
             if (response.code == 401) {
                 response.close()
-                // For now, just return the 401 response
-                // TODO: Implement token refresh flow
+
+                synchronized(refreshMutex) {
+                    if (isRefreshing) {
+                        val newAccessToken = runBlocking {
+                            tokenManager.accessToken.first()
+                        }
+                        if (newAccessToken != null) {
+                            val newRequest = originalRequest.newBuilder()
+                                .header(HEADER_AUTHORIZATION, BEARER_PREFIX + newAccessToken)
+                                .build()
+                            response = chain.proceed(newRequest)
+                        } else {
+                            response = chain.proceed(originalRequest)
+                        }
+                    } else {
+                        isRefreshing = true
+                        try {
+                            val refreshToken = runBlocking { tokenManager.refreshToken.first() }
+                            if (refreshToken != null) {
+                                try {
+                                    val authToken = runBlocking {
+                                        refreshTokenUseCase(refreshToken)
+                                    }
+                                    runBlocking {
+                                        tokenManager.saveTokens(
+                                            authToken.accessToken,
+                                            authToken.refreshToken
+                                        )
+                                    }
+
+                                    val newRequest = originalRequest.newBuilder()
+                                        .header(
+                                            HEADER_AUTHORIZATION,
+                                            BEARER_PREFIX + authToken.accessToken
+                                        )
+                                        .build()
+                                    response = chain.proceed(newRequest)
+                                } catch (e: Exception) {
+                                    runBlocking { tokenManager.clearTokens() }
+                                    response = chain.proceed(originalRequest)
+                                }
+                            } else {
+                                runBlocking { tokenManager.clearTokens() }
+                                response = chain.proceed(originalRequest)
+                            }
+                        } finally {
+                            isRefreshing = false
+                        }
+                    }
+                }
             }
 
             return response
