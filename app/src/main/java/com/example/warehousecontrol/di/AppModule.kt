@@ -1,18 +1,15 @@
 package com.example.warehousecontrol.di
 
-import com.example.warehousecontrol.data.api.NetworkModule
+import com.example.warehousecontrol.data.api.networkModule
+import com.example.warehousecontrol.data.auth.AuthManager
+import com.example.warehousecontrol.data.auth.TokenManager
 import com.example.warehousecontrol.data.repository.*
 import com.example.warehousecontrol.domain.repository.*
 import org.koin.dsl.module
 
 val appModule = module {
 
-    single { NetworkModule.warehouseApi }
-    single { NetworkModule.supplyApi }
-    single { NetworkModule.statsApi }
-    single { NetworkModule.categoryApi }
-    single { NetworkModule.supplierApi }
-    single { NetworkModule.productApi }
+    includes(networkModule)
 
     single<WarehouseRepository> { WarehouseRepositoryImpl(get()) }
     single<SupplyRepository> { SupplyRepositoryImpl(get()) }
@@ -20,4 +17,6 @@ val appModule = module {
     single<CategoryRepository> { CategoryRepositoryImpl(get()) }
     single<SupplierRepository> { SupplierRepositoryImpl(get()) }
     single<ProductRepository> { ProductRepositoryImpl(get()) }
+    single<AuthRepository> { AuthRepositoryImpl(get()) }
+    single { AuthManager(get<TokenManager>()) }
 }

@@ -1,6 +1,8 @@
 package com.example.warehousecontrol.presentation.navigation
 
 object NavRoutes {
+    const val LOGIN = "login"
+    const val REGISTER = "register"
     const val WAREHOUSES = "warehouses"
     const val WAREHOUSE_DETAIL = "warehouse/{warehouseId}"
     const val SUPPLIES = "supplies"
