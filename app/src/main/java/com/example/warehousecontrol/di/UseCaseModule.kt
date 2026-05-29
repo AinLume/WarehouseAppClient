@@ -57,7 +57,7 @@ val useCaseModule = module {
 
     viewModel { WarehousesViewModel(get(), get(), get()) }
     viewModel { WarehouseDetailViewModel(get(), get()) }
-    viewModel { SuppliesViewModel(get()) }
+    viewModel { SuppliesViewModel(get(), get()) }
     viewModel { SupplyDetailViewModel(get(), get()) }
     viewModel { CreateSupplyViewModel(get(), get(), get(), get(), get()) }
     viewModel { StatsViewModel(get()) }
