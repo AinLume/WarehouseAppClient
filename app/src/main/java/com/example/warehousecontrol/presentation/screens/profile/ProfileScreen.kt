@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
+import com.example.warehousecontrol.data.preferences.ThemeMode
 import com.example.warehousecontrol.domain.model.UserRole
 import com.example.warehousecontrol.presentation.components.ErrorMessage
 import com.example.warehousecontrol.presentation.components.LoadingIndicator
@@ -19,9 +20,11 @@ import com.example.warehousecontrol.presentation.components.LoadingIndicator
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
+    onThemeChanged: ((ThemeMode) -> Unit)? = null,
     viewModel: ProfileViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val currentThemeMode = viewModel.currentThemeMode
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -44,6 +47,12 @@ fun ProfileScreen(
                     val user = (state as ProfileUiState.Success).user
                     ProfileContent(
                         user = user,
+                        isDarkTheme = currentThemeMode == ThemeMode.DARK,
+                        onThemeToggle = { isChecked ->
+                            val newMode = if (isChecked) ThemeMode.DARK else ThemeMode.LIGHT
+                            onThemeChanged?.invoke(newMode)
+                            viewModel.setThemeMode(newMode)
+                        },
                         onLogoutClick = { showLogoutDialog = true }
                     )
                 }
@@ -61,16 +70,16 @@ fun ProfileScreen(
                     }
                 }
             }
-        }
 
-        if (showLogoutDialog) {
-            LogoutDialog(
-                onConfirm = {
-                    showLogoutDialog = false
-                    onLogout()
-                },
-                onDismiss = { showLogoutDialog = false }
-            )
+            if (showLogoutDialog) {
+                LogoutDialog(
+                    onConfirm = {
+                        showLogoutDialog = false
+                        onLogout()
+                    },
+                    onDismiss = { showLogoutDialog = false }
+                )
+            }
         }
     }
 }
@@ -78,6 +87,8 @@ fun ProfileScreen(
 @Composable
 private fun ProfileContent(
     user: com.example.warehousecontrol.domain.model.User,
+    isDarkTheme: Boolean,
+    onThemeToggle: (Boolean) -> Unit,
     onLogoutClick: () -> Unit
 ) {
     Column(
@@ -123,6 +134,11 @@ private fun ProfileContent(
             ) {
                 InfoRow("ID пользователя", user.id.toString())
                 InfoRow("Роль", user.role.toDisplayString())
+                Spacer(modifier = Modifier.height(8.dp))
+                ThemeToggleRow(
+                    isDarkTheme = isDarkTheme,
+                    onToggle = onThemeToggle
+                )
             }
         }
 
@@ -159,6 +175,30 @@ private fun InfoRow(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun ThemeToggleRow(
+    isDarkTheme: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Тёмная тема",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Switch(
+            checked = isDarkTheme,
+            onCheckedChange = onToggle
         )
     }
 }

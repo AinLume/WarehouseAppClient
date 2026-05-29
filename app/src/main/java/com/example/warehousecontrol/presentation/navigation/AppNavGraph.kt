@@ -18,6 +18,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.warehousecontrol.data.auth.AuthManager
+import com.example.warehousecontrol.data.preferences.ThemeMode
 import com.example.warehousecontrol.presentation.components.AppBottomBar
 import com.example.warehousecontrol.presentation.screens.auth.LoginScreen
 import com.example.warehousecontrol.presentation.screens.auth.RegisterScreen
@@ -37,7 +38,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavGraph(
-    authManager: AuthManager = koinInject()
+    authManager: AuthManager = koinInject(),
+    onThemeChanged: ((ThemeMode) -> Unit)? = null
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -177,7 +179,8 @@ fun AppNavGraph(
                             navController.navigate(NavRoutes.LOGIN) {
                                 popUpTo(NavRoutes.WAREHOUSES) { inclusive = true }
                             }
-                        }
+                        },
+                        onThemeChanged = onThemeChanged
                     )
                 }
             }

@@ -66,5 +66,5 @@ val useCaseModule = module {
     viewModel { CategoriesViewModel(get(), get(), get()) }
     viewModel { LoginViewModel(get(), get()) }
     viewModel { RegisterViewModel(get(), get()) }
-    viewModel { ProfileViewModel(get(), get()) }
+    viewModel { ProfileViewModel(get(), get(), get()) }
 }
