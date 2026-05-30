@@ -1,6 +1,7 @@
 package com.example.warehousecontrol.presentation.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Warehouse
@@ -28,6 +29,11 @@ sealed class BottomNavItem(
         "Статистика",
         Icons.Filled.BarChart
     )
+    data object Profile : BottomNavItem(
+        "profile",
+        "Профиль",
+        Icons.Filled.AccountCircle
+    )
 }
 
 @Composable
@@ -38,7 +44,8 @@ fun AppBottomBar(
     val items = listOf(
         BottomNavItem.Warehouses,
         BottomNavItem.Supplies,
-        BottomNavItem.Stats
+        BottomNavItem.Stats,
+        BottomNavItem.Profile
     )
 
     NavigationBar(

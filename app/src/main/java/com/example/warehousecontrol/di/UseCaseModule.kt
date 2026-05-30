@@ -1,11 +1,14 @@
 package com.example.warehousecontrol.di
 
+import com.example.warehousecontrol.domain.usecase.auth.*
 import com.example.warehousecontrol.domain.usecase.category.*
 import com.example.warehousecontrol.domain.usecase.product.*
 import com.example.warehousecontrol.domain.usecase.stats.*
 import com.example.warehousecontrol.domain.usecase.supplier.*
 import com.example.warehousecontrol.domain.usecase.supply.*
 import com.example.warehousecontrol.domain.usecase.warehouse.*
+import com.example.warehousecontrol.presentation.screens.auth.LoginViewModel
+import com.example.warehousecontrol.presentation.screens.auth.RegisterViewModel
 import com.example.warehousecontrol.presentation.screens.categories.CategoriesViewModel
 import com.example.warehousecontrol.presentation.screens.products.ProductsViewModel
 import com.example.warehousecontrol.presentation.screens.stats.StatsViewModel
@@ -15,10 +18,16 @@ import com.example.warehousecontrol.presentation.screens.supplies.detail.SupplyD
 import com.example.warehousecontrol.presentation.screens.supplies.list.SuppliesViewModel
 import com.example.warehousecontrol.presentation.screens.warehouses.detail.WarehouseDetailViewModel
 import com.example.warehousecontrol.presentation.screens.warehouses.list.WarehousesViewModel
+import com.example.warehousecontrol.presentation.screens.profile.ProfileViewModel
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
 val useCaseModule = module {
+
+    factory { LoginUseCase(get()) }
+    factory { RegisterUseCase(get()) }
+    factory { GetCurrentUserUseCase(get()) }
+    factory { RefreshTokenUseCase(get()) }
 
     factory { GetWarehousesUseCase(get()) }
     factory { GetWarehouseDetailUseCase(get()) }
@@ -48,11 +57,14 @@ val useCaseModule = module {
 
     viewModel { WarehousesViewModel(get(), get(), get()) }
     viewModel { WarehouseDetailViewModel(get(), get()) }
-    viewModel { SuppliesViewModel(get()) }
+    viewModel { SuppliesViewModel(get(), get()) }
     viewModel { SupplyDetailViewModel(get(), get()) }
     viewModel { CreateSupplyViewModel(get(), get(), get(), get(), get()) }
     viewModel { StatsViewModel(get()) }
     viewModel { ProductsViewModel(get(), get(), get(), get()) }
     viewModel { SuppliersViewModel(get(), get(), get()) }
     viewModel { CategoriesViewModel(get(), get(), get()) }
+    viewModel { LoginViewModel(get(), get()) }
+    viewModel { RegisterViewModel(get(), get()) }
+    viewModel { ProfileViewModel(get(), get(), get()) }
 }

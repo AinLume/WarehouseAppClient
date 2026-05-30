@@ -25,6 +25,12 @@ class ProductsViewModel(
     private val _categories = MutableStateFlow<List<com.example.warehousecontrol.domain.model.Category>>(emptyList())
     val categories: StateFlow<List<com.example.warehousecontrol.domain.model.Category>> = _categories
 
+    private val _searchQuery = MutableStateFlow<String?>(null)
+    val searchQuery: StateFlow<String?> = _searchQuery
+
+    private val _isSearching = MutableStateFlow(false)
+    val isSearching: StateFlow<Boolean> = _isSearching
+
     init { load() }
 
     fun load() {
@@ -37,6 +43,27 @@ class ProductsViewModel(
                 _state.value = UiState.Error(e.message ?: "Ошибка")
             }
         }
+    }
+
+    fun search(query: String) {
+        viewModelScope.launch {
+            _isSearching.value = true
+            _searchQuery.value = query.takeIf { it.isNotBlank() }
+            try {
+                _state.value = UiState.Success(
+                    getProducts(search = _searchQuery.value)
+                )
+            } catch (e: Exception) {
+                _state.value = UiState.Error(e.message ?: "Ошибка поиска")
+            } finally {
+                _isSearching.value = false
+            }
+        }
+    }
+
+    fun clearSearch() {
+        _searchQuery.value = null
+        load()
     }
 
     fun delete(id: Long) {

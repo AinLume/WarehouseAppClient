@@ -6,7 +6,10 @@ import retrofit2.http.*
 
 interface ProductApi {
     @GET("api/v1/products")
-    suspend fun getProducts(@Query("categoryId") categoryId: Int? = null): List<ProductDto>
+    suspend fun getProducts(
+        @Query("categoryId") categoryId: Int? = null,
+        @Query("search") search: String? = null
+    ): List<ProductDto>
 
     @POST("api/v1/products")
     suspend fun createProduct(@Body body: CreateProductRequestDto): ProductDto

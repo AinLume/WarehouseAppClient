@@ -8,8 +8,8 @@ import com.example.warehousecontrol.domain.repository.ProductRepository
 class ProductRepositoryImpl(
     private val api: ProductApi
 ) : ProductRepository {
-    override suspend fun getProducts(categoryId: Int?) =
-        api.getProducts(categoryId).map { it.toDomain() }
+    override suspend fun getProducts(categoryId: Int?, search: String?) =
+        api.getProducts(categoryId, search).map { it.toDomain() }
 
     override suspend fun createProduct(
         categoryId: Int, title: String, description: String?,
