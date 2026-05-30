@@ -5,54 +5,133 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import com.example.warehousecontrol.data.preferences.SearchHistoryManager
 import com.example.warehousecontrol.presentation.UiState
 import com.example.warehousecontrol.presentation.components.*
 import com.example.warehousecontrol.presentation.components.products.ProductListItemCard
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductsScreen(
     onBack: () -> Unit,
-    viewModel: ProductsViewModel = koinViewModel()
+    viewModel: ProductsViewModel = koinViewModel(),
+    searchHistoryManager: SearchHistoryManager = koinInject()
 ) {
     val state by viewModel.state.collectAsState()
     val categories by viewModel.categories.collectAsState()
+    val isSearching by viewModel.isSearching.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val searchHistory by searchHistoryManager.history.collectAsState()
+
     var showAddDialog by remember { mutableStateOf(false) }
+    var searchQueryText by rememberSaveable { mutableStateOf("") }
+    var showSearchHistory by remember { mutableStateOf(false) }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                title = "Товары",
-                onBack = onBack,
-                onAdd = { showAddDialog = true }
-            )
+            Column {
+                AppTopBar(
+                    title = "Товары",
+                    onBack = onBack,
+                    onAdd = { showAddDialog = true }
+                )
+                SearchBarSection(
+                    query = searchQueryText,
+                    history = searchHistory,
+                    showHistory = showSearchHistory && searchQueryText.isEmpty(),
+                    onQueryChange = {
+                        searchQueryText = it
+                        viewModel.search(it)
+                        showSearchHistory = false
+                    },
+                    onFocus = {
+                        if (searchHistory.isNotEmpty()) {
+                            showSearchHistory = true
+                        }
+                    },
+                    onHistoryItemSelected = { query ->
+                        searchQueryText = query
+                        viewModel.search(query)
+                        searchHistoryManager.addToHistory(query)
+                        showSearchHistory = false
+                    },
+                    onClearHistory = {
+                        searchHistoryManager.clearHistory()
+                        showSearchHistory = false
+                    },
+                    onClose = {
+                        showSearchHistory = false
+                        keyboardController?.hide()
+                    }
+                )
+            }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        when (val s = state) {
-            is UiState.Loading -> LoadingIndicator()
-            is UiState.Error -> ErrorMessage(s.message, onRetry = { viewModel.load() })
-            is UiState.Success -> {
-                if (s.data.isEmpty()) {
-                    EmptyState("Нет товаров")
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+        Box(modifier = Modifier.padding(padding)) {
+            when (val s = state) {
+                is UiState.Loading -> LoadingIndicator()
+                is UiState.Error -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        items(s.data, key = { it.productId }) { product ->
-                            ProductListItemCard(
-                                product = product,
-                                onDelete = { viewModel.delete(product.productId) }
-                            )
+                        ErrorMessage(message = s.message, onRetry = {
+                            if (searchQuery != null) {
+                                viewModel.search(searchQueryText)
+                            } else {
+                                viewModel.load()
+                            }
+                        })
+                    }
+                }
+                is UiState.Success -> {
+                    if (s.data.isEmpty()) {
+                        if (searchQuery != null) {
+                            EmptySearchResult(onClear = {
+                                searchQueryText = ""
+                                viewModel.clearSearch()
+                            })
+                        } else {
+                            EmptyState("Нет товаров")
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(s.data, key = { it.productId }) { product ->
+                                ProductListItemCard(
+                                    product = product,
+                                    onDelete = {
+                                        viewModel.delete(product.productId)
+                                        if (searchQueryText.isNotBlank()) {
+                                            searchHistoryManager.addToHistory(searchQueryText)
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
+                }
+            }
+
+            if (isSearching) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
             }
         }
@@ -67,5 +146,63 @@ fun ProductsScreen(
                 showAddDialog = false
             }
         )
+    }
+}
+
+@Composable
+private fun SearchBarSection(
+    query: String,
+    history: List<String>,
+    showHistory: Boolean,
+    onQueryChange: (String) -> Unit,
+    onFocus: () -> Unit,
+    onHistoryItemSelected: (String) -> Unit,
+    onClearHistory: () -> Unit,
+    onClose: () -> Unit
+) {
+    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column {
+            SearchBar(
+                query = query,
+                onQueryChange = onQueryChange,
+                onClear = {
+                    onQueryChange("")
+                    onClose()
+                },
+                placeholder = "Поиск товаров...",
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (showHistory) {
+                Spacer(modifier = Modifier.height(8.dp))
+                SearchHistory(
+                    history = history,
+                    onQuerySelected = { selectedQuery ->
+                        onHistoryItemSelected(selectedQuery)
+                    },
+                    onClearHistory = onClearHistory,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptySearchResult(onClear: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Ничего не найдено",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(onClick = onClear) {
+            Text("Очистить поиск")
+        }
     }
 }
