@@ -1,6 +1,8 @@
 package com.example.warehousecontrol.presentation.screens.products
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -8,8 +10,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.warehousecontrol.data.preferences.SearchHistoryManager
 import com.example.warehousecontrol.presentation.UiState
 import com.example.warehousecontrol.presentation.components.*
@@ -27,13 +31,28 @@ fun ProductsScreen(
     val state by viewModel.state.collectAsState()
     val categories by viewModel.categories.collectAsState()
     val isSearching by viewModel.isSearching.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
+    val currentSearchQuery by viewModel.searchQuery.collectAsState()
     val searchHistory by searchHistoryManager.history.collectAsState()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var searchQueryText by rememberSaveable { mutableStateOf("") }
     var showSearchHistory by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(searchQueryText) {
+        if (searchQueryText.isNotBlank()) {
+
+            delay(500)
+            viewModel.search(searchQueryText)
+
+            delay(500)
+            searchHistoryManager.addToHistory(searchQueryText)
+
+        } else if (currentSearchQuery != null) {
+            viewModel.clearSearch()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -46,10 +65,11 @@ fun ProductsScreen(
                 SearchBarSection(
                     query = searchQueryText,
                     history = searchHistory,
-                    showHistory = showSearchHistory && searchQueryText.isEmpty(),
+                    showHistory = showSearchHistory,
                     onQueryChange = {
                         searchQueryText = it
-                        viewModel.search(it)
+                    },
+                    onSearch = { query ->
                         showSearchHistory = false
                     },
                     onFocus = {
@@ -59,9 +79,9 @@ fun ProductsScreen(
                     },
                     onHistoryItemSelected = { query ->
                         searchQueryText = query
-                        viewModel.search(query)
-                        searchHistoryManager.addToHistory(query)
                         showSearchHistory = false
+
+                        viewModel.search(query)
                     },
                     onClearHistory = {
                         searchHistoryManager.clearHistory()
@@ -76,6 +96,17 @@ fun ProductsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
+        // Обёртка для клика вне поля поиска
+        Box(
+            modifier = Modifier
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) {
+                    focusManager.clearFocus()
+                    showSearchHistory = false
+                }
+        ) {
         Box(modifier = Modifier.padding(padding)) {
             when (val s = state) {
                 is UiState.Loading -> LoadingIndicator()
@@ -86,7 +117,7 @@ fun ProductsScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         ErrorMessage(message = s.message, onRetry = {
-                            if (searchQuery != null) {
+                            if (currentSearchQuery != null) {
                                 viewModel.search(searchQueryText)
                             } else {
                                 viewModel.load()
@@ -96,7 +127,7 @@ fun ProductsScreen(
                 }
                 is UiState.Success -> {
                     if (s.data.isEmpty()) {
-                        if (searchQuery != null) {
+                        if (currentSearchQuery != null) {
                             EmptySearchResult(onClear = {
                                 searchQueryText = ""
                                 viewModel.clearSearch()
@@ -115,9 +146,6 @@ fun ProductsScreen(
                                     product = product,
                                     onDelete = {
                                         viewModel.delete(product.productId)
-                                        if (searchQueryText.isNotBlank()) {
-                                            searchHistoryManager.addToHistory(searchQueryText)
-                                        }
                                     }
                                 )
                             }
@@ -134,6 +162,7 @@ fun ProductsScreen(
                     CircularProgressIndicator()
                 }
             }
+        }
         }
     }
 
@@ -155,6 +184,7 @@ private fun SearchBarSection(
     history: List<String>,
     showHistory: Boolean,
     onQueryChange: (String) -> Unit,
+    onSearch: (String) -> Unit,
     onFocus: () -> Unit,
     onHistoryItemSelected: (String) -> Unit,
     onClearHistory: () -> Unit,
@@ -170,7 +200,9 @@ private fun SearchBarSection(
                     onClose()
                 },
                 placeholder = "Поиск товаров...",
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                onFocus = onFocus,
+                onSearch = onSearch
             )
 
             if (showHistory) {

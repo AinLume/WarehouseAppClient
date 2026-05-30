@@ -84,7 +84,7 @@ fun SearchHistory(
                     onClick = onClearHistory,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Text("Очистить историю")

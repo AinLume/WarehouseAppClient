@@ -35,7 +35,8 @@ fun SearchBar(
     modifier: Modifier = Modifier,
     placeholder: String = "Поиск...",
     showKeyboardOnLoad: Boolean = false,
-    onFocus: (() -> Unit)? = null
+    onFocus: (() -> Unit)? = null,
+    onSearch: ((String) -> Unit)? = null
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -98,6 +99,7 @@ fun SearchBar(
         keyboardActions = KeyboardActions(
             onSearch = {
                 keyboardController?.hide()
+                onSearch?.invoke(query)
             }
         ),
         interactionSource = interactionSource
