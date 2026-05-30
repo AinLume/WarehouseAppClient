@@ -41,6 +41,7 @@ fun ChangeStatusDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Отмена") }
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }
