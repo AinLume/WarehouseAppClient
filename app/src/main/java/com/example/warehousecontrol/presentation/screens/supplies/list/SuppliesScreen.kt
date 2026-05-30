@@ -16,7 +16,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.warehousecontrol.presentation.UiState
 import com.example.warehousecontrol.presentation.components.*
+import com.example.warehousecontrol.presentation.components.supplies.StatusFilterRow
 import com.example.warehousecontrol.presentation.components.supplies.SupplyCard
+import com.example.warehousecontrol.presentation.components.supplies.WarehouseFilterRow
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
